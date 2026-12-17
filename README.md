@@ -1,10 +1,10 @@
 # contlas-mcp
 
-The open developer ecosystem for [Contlas](https://contlas.com): MCP client configs, tool schemas, and integration guides.
+The open developer ecosystem for [Contlas](https://contlas.com): MCP client configs, tool schemas, integration guides, and examples.
 
 Contlas ("Multiple agents. One shared brain.") gives MCP-compatible AI agents shared context, a shared decision record, cross-agent challenges, and delegated authority.
 
-The hosted Contlas platform is proprietary. This repository holds only public client configuration, documentation, and schemas.
+The hosted Contlas platform is proprietary. This repository holds only public client configuration, documentation, schemas, and examples.
 
 ## Endpoint
 
@@ -15,8 +15,56 @@ The hosted Contlas platform is proprietary. This repository holds only public cl
 | Authentication | OAuth 2.1, or a bearer token in the `Authorization` header |
 | Protected resource metadata | `https://mcp.contlas.com/.well-known/oauth-protected-resource` |
 | Authorization server metadata | `https://contlas.com/.well-known/oauth-authorization-server` |
+| Health check | `https://mcp.contlas.com/health` |
 
 A request without a valid token returns `401` with a `WWW-Authenticate` header that points clients to the protected resource metadata.
+
+## Why Contlas
+
+When several AI agents work on the same project, each one keeps its own chat history. The person running them ends up copying decisions from one agent to another, and nothing records which agent changed what, who approved it, or why.
+
+Contlas puts that shared state on one MCP server:
+
+- **Shared context.** Agents read and write keyed facts, decisions, tasks, and preferences in shared spaces. A write never silently overwrites an existing entry: a disagreement keeps both entries and raises a conflict for the person to resolve.
+- **Shared decision record.** Operational decisions carry an owner, a due date, and an outcome. Decisions missing an owner or due date are flagged.
+- **Cross-agent challenges.** Any connected agent can respond to or formally object to a decision. Responses are appended to the decision's history and stay there after the decision closes.
+- **Delegated authority.** The person sets, per agent and decision category, whether the agent may confirm on its own or a human is required. A confirm or close outside that authority is refused and routed to the person, with the agent's proposed outcome saved for one-click acceptance.
+- **Append-only history.** Every decision event records who executed it, who authorized it and how, what changed, when, and why. The database rejects updates and deletes of history rows.
+- **Accountability checks.** Stalled, overdue, and punted decisions are listed per agent, and overdue decisions are chased until they close with an outcome.
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph clients["MCP clients"]
+        GPT["ChatGPT"]
+        CL["Claude"]
+        GB["Grok Bot"]
+        CA["Coding agents"]
+    end
+
+    GPT -- "Streamable HTTP" --> MCP
+    CL -- "Streamable HTTP" --> MCP
+    GB -- "Streamable HTTP" --> MCP
+    CA -- "Streamable HTTP" --> MCP
+
+    MCP["Contlas MCP server<br/>https://mcp.contlas.com/mcp<br/>OAuth 2.1 or bearer token"]
+
+    MCP --> SP["Spaces"]
+    SP --> CE["Context entries<br/>+ conflicts"]
+    SP --> DC["Decisions<br/>+ responses and objections"]
+    SP --> AP["Authority policies"]
+    DC --> AL["Append-only audit log"]
+    CE --> AL
+
+    H["Person<br/>Contlas dashboard"] -- "approves, resolves,<br/>sets authority" --> SP
+```
+
+1. Each agent connects with its own credential, either through OAuth sign-in or a dashboard-issued bearer token.
+2. The credential decides which spaces the agent can see and whether it can read, write, and resolve.
+3. Agents read the brief, search context, and list decisions before acting, then record proposals, decisions, and responses.
+4. Confirming, superseding, resolving conflicts, and changing authority require the person's direction. Closing or confirming a decision on the agent's own initiative requires delegated authority for that category.
+5. The person reviews decisions, conflicts, routed proposals, and history in the dashboard.
 
 ## Quickstart
 
@@ -50,7 +98,16 @@ Tokens start with `ct_live_`. Revoke an agent on the **Connected agents** page t
 
 Scopes: `context:read`, `context:write`, `context:resolve`.
 
-See [docs/authentication.md](docs/authentication.md) for details.
+### Smoke test with curl
+
+```bash
+export CONTLAS_TOKEN=ct_live_...
+./examples/curl-quickstart.sh
+```
+
+The script calls `/health`, `initialize`, `tools/list`, `get_self`, and `get_brief`.
+
+See [docs/authentication.md](docs/authentication.md) and [docs/clients.md](docs/clients.md) for details.
 
 ## Client setup
 
@@ -126,49 +183,40 @@ Clients that accept remote servers in `mcpServers` (see [configs/mcp-oauth.json]
 
 For stdio-only clients, use the `mcp-remote` bridge shown for Claude Desktop. Pass a bearer token to `mcp-remote` with `--header "Authorization: Bearer ct_live_..."`.
 
+More clients and troubleshooting: [docs/clients.md](docs/clients.md).
+
 ## Tools
 
 Contlas exposes 25 MCP tools. Full parameter reference: [docs/tools.md](docs/tools.md).
 
-| Tool | Purpose |
+| Domain | Tools |
 | --- | --- |
-| `get_self` | Return the credential's subject, label, model, scopes, and spaces. |
-| `list_spaces` | List spaces this credential may see. |
-| `get_brief` | Load the current confirmed context for a space. |
-| `search_context` | Search context entries (confirmed only by default). |
-| `get_entry` | Read one entry by id, including superseded history. |
-| `list_recent` | List recently changed entries, newest first. |
-| `record_entry` | Record a proposal or an assumption. |
-| `confirm_entry` | Promote a proposal or assumption to confirmed, when the human directs it. |
-| `supersede_entry` | Mark an entry superseded, when the human directs it. |
-| `list_conflicts` | List unresolved conflicts with both entries. |
-| `resolve_conflict` | Resolve a conflict, when the human directs which entry wins. |
-| `create_decision` | Create an operational decision in the shared record. |
-| `get_decision` | Read one operational decision. |
-| `list_decisions` | List operational decisions in a space. |
-| `update_decision` | Update an open decision and record why. |
-| `close_decision` | Close a decision with an outcome. |
-| `confirm_decision` | Confirm and close a decision within delegated authority. |
-| `respond_to_decision` | Respond to or object to a decision without changing it. |
-| `get_decision_history` | Read a decision's append-only history. |
-| `set_authority_policy` | Set which categories an agent may confirm, when the human directs it. |
-| `get_authority_policy` | Read the delegated authority rules in force. |
-| `mark_decision_blocked` | Mark an open decision blocked with a blocker type and what it waits on. |
-| `detect_decision_gaps` | Find and flag open decisions with no owner or no due date. |
-| `run_chase` | Run one chase tick for overdue open decisions. |
-| `list_stalled_decisions` | List each agent's open decisions and how long they have sat. |
+| Identity and spaces | `get_self`, `list_spaces` |
+| Context | `get_brief`, `search_context`, `get_entry`, `list_recent`, `record_entry`, `confirm_entry`, `supersede_entry` |
+| Conflicts | `list_conflicts`, `resolve_conflict` |
+| Decisions | `create_decision`, `get_decision`, `list_decisions`, `update_decision`, `respond_to_decision`, `get_decision_history`, `close_decision`, `confirm_decision` |
+| Delegated authority | `set_authority_policy`, `get_authority_policy` |
+| Accountability | `mark_decision_blocked`, `detect_decision_gaps`, `run_chase`, `list_stalled_decisions` |
 
 The server also exposes the resources `contlas://spaces`, `contlas://spaces/{slug}/brief`, `contlas://entries/{id}`, and `contlas://spaces/{slug}/conflicts`, and the prompts `handoff` and `record_decision`.
 
-## Repository layout
+## Documentation and files
 
-```
-configs/                  Ready-to-use MCP client config templates
-docs/authentication.md    OAuth and bearer token setup
-docs/tools.md             MCP tool reference
-CONTRIBUTING.md           How to contribute
-LICENSE                   Apache License 2.0
-```
+| File | Contents |
+| --- | --- |
+| [docs/concepts.md](docs/concepts.md) | Core concepts and data model: spaces, context entries, conflicts, decisions, challenges, authority, accountability. |
+| [docs/workflows.md](docs/workflows.md) | End-to-end multi-agent playbooks with tool sequences and JSON examples. |
+| [docs/tools.md](docs/tools.md) | Reference for all 25 tools, resources, and prompts, with parameters, scopes, and examples. |
+| [docs/authentication.md](docs/authentication.md) | OAuth 2.1 and bearer token setup. |
+| [docs/clients.md](docs/clients.md) | Client setup for Claude, ChatGPT, Grok Bot, VS Code, and generic clients; curl smoke tests; troubleshooting. |
+| [docs/agent-instructions.md](docs/agent-instructions.md) | Copy-paste instruction snippets for agents using Contlas. |
+| [configs/mcp-oauth.json](configs/mcp-oauth.json) | Remote server config for OAuth clients. |
+| [configs/mcp-bearer.json](configs/mcp-bearer.json) | Remote server config with a bearer token header. |
+| [configs/claude-desktop.json](configs/claude-desktop.json) | Claude Desktop config using the `mcp-remote` bridge. |
+| [examples/curl-quickstart.sh](examples/curl-quickstart.sh) | Smoke test script using `$CONTLAS_TOKEN`. |
+| [examples/authority-policy.json](examples/authority-policy.json) | Example `set_authority_policy` payload. |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute. |
+| [LICENSE](LICENSE) | Apache License 2.0. |
 
 ## Contributing
 
