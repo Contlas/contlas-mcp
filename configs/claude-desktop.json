@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "contlas": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.contlas.com/mcp"
+      ]
+    }
+  }
+}
