@@ -97,6 +97,69 @@ Add a custom MCP connector:
 - URL: `https://mcp.contlas.com/mcp`
 - Authentication: OAuth, or a bearer token sent as `Authorization: Bearer ct_live_...`
 
+## Codex
+
+Add Contlas to `~/.codex/config.toml` (see [../configs/codex.toml](../configs/codex.toml)):
+
+```toml
+[mcp_servers.contlas]
+url = "https://mcp.contlas.com/mcp"
+bearer_token_env_var = "CONTLAS_CODEX_TOKEN"
+```
+
+`bearer_token_env_var` names the environment variable that holds the token, so the token itself is not written into the config:
+
+```bash
+export CONTLAS_CODEX_TOKEN=ct_live_...
+codex
+```
+
+Run `/mcp` inside Codex to check the connection.
+
+## Gemini
+
+Gemini CLI reads MCP servers from `~/.gemini/settings.json`, or from `.gemini/settings.json` in a project (see [../configs/gemini-settings.json](../configs/gemini-settings.json)). `httpUrl` selects Streamable HTTP; `url` would select SSE.
+
+Bearer token:
+
+```json
+{
+  "mcpServers": {
+    "contlas": {
+      "httpUrl": "https://mcp.contlas.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ct_live_..."
+      }
+    }
+  }
+}
+```
+
+Merge the `mcpServers` object if the file already exists. Restart `gemini`, then run `/mcp` to check the connection.
+
+## Grok Build (formerly Cursor)
+
+Add Contlas to `~/.cursor/mcp.json`, or to `.cursor/mcp.json` in a project.
+
+Bearer token:
+
+```json
+{
+  "mcpServers": {
+    "contlas": {
+      "url": "https://mcp.contlas.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ct_live_..."
+      }
+    }
+  }
+}
+```
+
+To keep the token out of the file, use `"Authorization": "Bearer ${env:CONTLAS_TOKEN}"` and set `CONTLAS_TOKEN` in the environment Grok Build starts from.
+
+OAuth: omit `headers`. Grok Build starts the OAuth flow when the server requires sign-in.
+
 ## VS Code
 
 VS Code reads MCP servers from `mcp.json` (workspace `.vscode/mcp.json` or the user profile) under the `servers` key.
@@ -126,6 +189,29 @@ Bearer token, prompted on first use:
 ```
 
 OAuth: omit `headers`. VS Code starts the OAuth flow when the server requires sign-in.
+
+## Windsurf
+
+Add Contlas to Windsurf's `mcp_config.json`. In Cascade's MCP menu, **Open MCP config file** opens it. For remote servers, Windsurf uses `serverUrl` (or `url`).
+
+Bearer token:
+
+```json
+{
+  "mcpServers": {
+    "contlas": {
+      "serverUrl": "https://mcp.contlas.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ct_live_..."
+      }
+    }
+  }
+}
+```
+
+Windsurf interpolates `${env:VAR}` in `serverUrl`, `url`, and `headers`, so `"Authorization": "Bearer ${env:CONTLAS_TOKEN}"` keeps the token out of the file.
+
+OAuth: omit `headers`. Cascade supports OAuth for remote Streamable HTTP servers. Refresh the MCP server list after saving.
 
 ## Generic Streamable HTTP clients
 

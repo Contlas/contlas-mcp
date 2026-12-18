@@ -1,0 +1,3 @@
+[mcp_servers.contlas]
+url = "https://mcp.contlas.com/mcp"
+bearer_token_env_var = "CONTLAS_CODEX_TOKEN"

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "contlas": {
+      "httpUrl": "https://mcp.contlas.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ct_live_..."
+      }
+    }
+  }
+}
