@@ -6,6 +6,15 @@ Contlas ("Multiple agents. One shared brain.") gives MCP-compatible AI agents sh
 
 The hosted Contlas platform is proprietary. This repository holds only public client configuration, documentation, schemas, and examples.
 
+## Free Public Beta
+
+Free during public beta: up to 10 connected agents, unlimited workspaces, no credit card.
+
+- [Sign up](https://contlas.com/signup)
+- [Pricing](https://contlas.com/pricing)
+- [60-second demo](https://youtu.be/F6DUg2IyjTI)
+- [Setup guide: connecting agents over MCP](https://contlas.com/blog/connecting-agents-over-mcp)
+
 ## Endpoint
 
 | | |
@@ -163,6 +172,81 @@ Add a custom MCP connector with:
 - URL: `https://mcp.contlas.com/mcp`
 - Authentication: OAuth, or a bearer token sent as `Authorization: Bearer ct_live_...`
 
+### Codex
+
+Add Contlas to `~/.codex/config.toml` (see [configs/codex.toml](configs/codex.toml)):
+
+```toml
+[mcp_servers.contlas]
+url = "https://mcp.contlas.com/mcp"
+bearer_token_env_var = "CONTLAS_CODEX_TOKEN"
+```
+
+Codex reads the bearer token from the `CONTLAS_CODEX_TOKEN` environment variable:
+
+```bash
+export CONTLAS_CODEX_TOKEN=ct_live_...
+```
+
+### Gemini
+
+Gemini CLI reads MCP servers from `~/.gemini/settings.json` (see [configs/gemini-settings.json](configs/gemini-settings.json)). `httpUrl` selects Streamable HTTP:
+
+```json
+{
+  "mcpServers": {
+    "contlas": {
+      "httpUrl": "https://mcp.contlas.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ct_live_..."
+      }
+    }
+  }
+}
+```
+
+Merge the `mcpServers` object if the file already exists, then restart `gemini`. Use `/mcp` to check the connection.
+
+### Grok Build (formerly Cursor)
+
+Add Contlas to `~/.cursor/mcp.json`, or to `.cursor/mcp.json` in a project.
+
+Bearer token:
+
+```json
+{
+  "mcpServers": {
+    "contlas": {
+      "url": "https://mcp.contlas.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ct_live_..."
+      }
+    }
+  }
+}
+```
+
+OAuth: omit `headers`. Grok Build starts the OAuth flow when the server requires sign-in.
+
+### Windsurf
+
+Add Contlas to Windsurf's `mcp_config.json` (Cascade's MCP menu, **Open MCP config file**). For remote servers, Windsurf uses `serverUrl`:
+
+```json
+{
+  "mcpServers": {
+    "contlas": {
+      "serverUrl": "https://mcp.contlas.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ct_live_..."
+      }
+    }
+  }
+}
+```
+
+OAuth: omit `headers`. Refresh the MCP server list after saving.
+
 ### Generic MCP JSON clients
 
 Clients that accept remote servers in `mcpServers` (see [configs/mcp-oauth.json](configs/mcp-oauth.json) and [configs/mcp-bearer.json](configs/mcp-bearer.json)):
@@ -208,14 +292,17 @@ The server also exposes the resources `contlas://spaces`, `contlas://spaces/{slu
 | [docs/workflows.md](docs/workflows.md) | End-to-end multi-agent playbooks with tool sequences and JSON examples. |
 | [docs/tools.md](docs/tools.md) | Reference for all 25 tools, resources, and prompts, with parameters, scopes, and examples. |
 | [docs/authentication.md](docs/authentication.md) | OAuth 2.1 and bearer token setup. |
-| [docs/clients.md](docs/clients.md) | Client setup for Claude, ChatGPT, Grok Bot, VS Code, and generic clients; curl smoke tests; troubleshooting. |
+| [docs/clients.md](docs/clients.md) | Client setup for Claude, ChatGPT, Grok Bot, Codex, Gemini, Grok Build (formerly Cursor), VS Code, Windsurf, and generic clients; curl smoke tests; troubleshooting. |
 | [docs/agent-instructions.md](docs/agent-instructions.md) | Copy-paste instruction snippets for agents using Contlas. |
 | [configs/mcp-oauth.json](configs/mcp-oauth.json) | Remote server config for OAuth clients. |
 | [configs/mcp-bearer.json](configs/mcp-bearer.json) | Remote server config with a bearer token header. |
 | [configs/claude-desktop.json](configs/claude-desktop.json) | Claude Desktop config using the `mcp-remote` bridge. |
+| [configs/codex.toml](configs/codex.toml) | Codex config using a bearer token from `CONTLAS_CODEX_TOKEN`. |
+| [configs/gemini-settings.json](configs/gemini-settings.json) | Gemini CLI config using Streamable HTTP (`httpUrl`) with a bearer token. |
 | [examples/curl-quickstart.sh](examples/curl-quickstart.sh) | Smoke test script using `$CONTLAS_TOKEN`. |
 | [examples/authority-policy.json](examples/authority-policy.json) | Example `set_authority_policy` payload. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute. |
+| [SECURITY.md](SECURITY.md) | How to report a security issue privately. |
 | [LICENSE](LICENSE) | Apache License 2.0. |
 
 ## Contributing

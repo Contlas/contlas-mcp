@@ -13,7 +13,7 @@ Contributions to the public Contlas developer ecosystem are welcome: client conf
 
 - Do not include tokens, credentials, or other secrets in configs, examples, or issues. Use placeholders such as `ct_live_...`.
 - Document only public behavior of the Contlas MCP endpoint.
-- Report security issues privately to the Contlas team instead of opening a public issue.
+- Report security issues privately as described in [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ## License
 
